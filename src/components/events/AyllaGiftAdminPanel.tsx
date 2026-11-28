@@ -1,5 +1,6 @@
 "use client";
 
+import styles from "./AyllaGiftAdminPanel.module.css";
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -214,7 +215,7 @@ export default function AyllaGiftAdminPanel({ snapshot }: AyllaGiftAdminPanelPro
   }
 
   return (
-    <div className="space-y-8">
+    <div className={`space-y-8 ${styles.panel}`}>
       <section className="admin-card p-6 md:p-8 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -431,7 +432,7 @@ export default function AyllaGiftAdminPanel({ snapshot }: AyllaGiftAdminPanelPro
                 <section key={category.id} className="min-w-0 rounded border border-admin-gold/25">
                   <h4>
                     <button type="button" aria-expanded={expanded} aria-controls={`aylla-category-${category.id}`}
-                      className="flex w-full flex-col gap-1 p-4 text-left focus-visible:outline-2 focus-visible:outline-admin-gold"
+                      className="flex w-full flex-col gap-1 p-4 text-left"
                       onClick={() => filtering
                         ? setClosedFilteredCategories((current) => expanded ? [...current, category.id] : current.filter((id) => id !== category.id))
                         : setExpandedCategories((current) => expanded ? current.filter((id) => id !== category.id) : [...current, category.id])}>
