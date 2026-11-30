@@ -1,0 +1,10 @@
+.panel :global(.admin-input),
+.panel :global(.admin-btn-secondary),
+.panel :global(.admin-btn-secondary):hover:not(:disabled) {
+  border-color: var(--color-admin-gold);
+}
+
+.panel :is(button, input, select):focus-visible {
+  outline: 2px solid var(--color-brand-champagne);
+  outline-offset: 2px;
+}
