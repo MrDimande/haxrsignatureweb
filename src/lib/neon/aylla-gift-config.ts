@@ -31,30 +31,48 @@ function parsePostgresUrl(rawUrl: string, expectedRole: string, envVarName: stri
     return { ok: false, message: `${envVarName} inválida.` };
   }
 
-  if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") {
+  if ((parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") || !parsed.hostname || parsed.hash) {
     return { ok: false, message: `${envVarName} deve usar PostgreSQL.` };
   }
 
-  const sslMode = parsed.searchParams.get("sslmode")?.trim().toLowerCase() ?? "";
-  if (sslMode === "disable" || sslMode === "allow" || sslMode === "prefer") {
+  const options = [...parsed.searchParams.keys()];
+  if (options.some((key) => key !== "sslmode" && key !== "channel_binding") ||
+      new Set(options).size !== options.length) {
     return {
       ok: false,
-      message: `${envVarName} exige ligação TLS segura (sslmode=verify-full ou sslmode=require).`,
+      message: `${envVarName} tem parâmetros duplicados ou incompatíveis.`,
     };
   }
 
-  if (isStrongTlsRequired(parsed.hostname) && sslMode !== "verify-full" && sslMode !== "require") {
+  const sslMode = parsed.searchParams.get("sslmode");
+  const strongTls = isStrongTlsRequired(parsed.hostname);
+  if ((strongTls || sslMode !== null) && sslMode !== "verify-full" && sslMode !== "require") {
     return {
       ok: false,
       message: `${envVarName} requer parâmetro TLS explícito (sslmode=verify-full ou sslmode=require) em Neon/Produção.`,
     };
   }
 
-  const username = decodeURIComponent(parsed.username);
+  const binding = parsed.searchParams.get("channel_binding");
+  if ((strongTls || binding !== null) && binding !== "require") {
+    return { ok: false, message: `${envVarName} requer channel_binding=require.` };
+  }
+
+  let username: string;
+  try {
+    username = decodeURIComponent(parsed.username);
+    decodeURIComponent(parsed.password);
+  } catch {
+    return { ok: false, message: `${envVarName} contém codificação inválida.` };
+  }
   if (username !== expectedRole) {
     return { ok: false, message: `${envVarName} requer a identidade ${expectedRole}.` };
   }
 
+  if (sslMode === "require") {
+    parsed.searchParams.set("sslmode", "verify-full");
+    return { ok: true, url: parsed.href, username };
+  }
   return { ok: true, url: rawUrl, username };
 }
 
