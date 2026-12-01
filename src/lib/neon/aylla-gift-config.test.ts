@@ -3,18 +3,22 @@ import { afterEach, describe, it } from "node:test";
 
 import {
   AYLLA_GIFT_RUNTIME_ROLE,
+  validateAyllaGiftAdminEnvironment,
   validateAyllaGiftDatabaseEnvironment,
 } from "./aylla-gift-config";
 import { assertRuntimeIdentity } from "./aylla-gift-db";
 
 const originalRuntimeUrl = process.env.HAXR_AYLLA_GIFT_DATABASE_URL;
 const originalIssuerUrl = process.env.HAXR_AYLLA_GIFT_ISSUER_DATABASE_URL;
+const originalAdminUrl = process.env.HAXR_AYLLA_GIFT_ADMIN_DATABASE_URL;
 
 afterEach(() => {
   if (originalRuntimeUrl === undefined) delete process.env.HAXR_AYLLA_GIFT_DATABASE_URL;
   else process.env.HAXR_AYLLA_GIFT_DATABASE_URL = originalRuntimeUrl;
   if (originalIssuerUrl === undefined) delete process.env.HAXR_AYLLA_GIFT_ISSUER_DATABASE_URL;
   else process.env.HAXR_AYLLA_GIFT_ISSUER_DATABASE_URL = originalIssuerUrl;
+  if (originalAdminUrl === undefined) delete process.env.HAXR_AYLLA_GIFT_ADMIN_DATABASE_URL;
+  else process.env.HAXR_AYLLA_GIFT_ADMIN_DATABASE_URL = originalAdminUrl;
 });
 
 describe("Aylla Gift Registry database identity", () => {
@@ -118,6 +122,44 @@ describe("Aylla Gift Registry database identity", () => {
     } finally {
       if (previousVercelEnv === undefined) delete (process.env as Record<string, string | undefined>).VERCEL_ENV;
       else (process.env as Record<string, string | undefined>).VERCEL_ENV = previousVercelEnv;
+    }
+  });
+
+  it("normalizes the existing Neon require URL independently for all three roles", () => {
+    const url = (role: string) =>
+      `postgresql://${role}:fixture%40%3A@ep-pooler.us-east-2.aws.neon.tech/neondb?channel_binding=require&sslmode=require`;
+    process.env.HAXR_AYLLA_GIFT_ISSUER_DATABASE_URL = url("haxr_aylla_gift_issuer");
+    process.env.HAXR_AYLLA_GIFT_DATABASE_URL = url("haxr_aylla_gift_runtime");
+    process.env.HAXR_AYLLA_GIFT_ADMIN_DATABASE_URL = url("haxr_aylla_gift_admin");
+
+    assert.deepEqual(validateAyllaGiftDatabaseEnvironment(), {
+      ok: true,
+      issuerDatabaseUrl: url("haxr_aylla_gift_issuer").replace("sslmode=require", "sslmode=verify-full"),
+      runtimeDatabaseUrl: url("haxr_aylla_gift_runtime").replace("sslmode=require", "sslmode=verify-full"),
+    });
+    assert.deepEqual(validateAyllaGiftAdminEnvironment(), {
+      ok: true,
+      adminDatabaseUrl: url("haxr_aylla_gift_admin").replace("sslmode=require", "sslmode=verify-full"),
+    });
+    assert.equal(process.env.HAXR_AYLLA_GIFT_ADMIN_DATABASE_URL, url("haxr_aylla_gift_admin"));
+  });
+
+  it("rejects ambiguous or unsafe Neon options without exposing the input", () => {
+    const prefix = "postgresql://haxr_aylla_gift_admin:secret-fixture@ep-test.us-east-2.aws.neon.tech/neondb?";
+    for (const query of [
+      "sslmode=verify-full",
+      "sslmode=verify-full&channel_binding=prefer",
+      "sslmode=verify-full&channel_binding=require&channel_binding=require",
+      "sslmode=require&sslmode=verify-full&channel_binding=require",
+      "sslmode=verify-full&channel_binding=require&uselibpqcompat=true",
+      "sslmode=verify-full&channel_binding=require&ssl=no-verify",
+      "sslmode=verify-full&channel_binding=require&host=elsewhere",
+      "sslmode=disable&channel_binding=require",
+    ]) {
+      process.env.HAXR_AYLLA_GIFT_ADMIN_DATABASE_URL = prefix + query;
+      const result = validateAyllaGiftAdminEnvironment();
+      assert.equal(result.ok, false);
+      assert.doesNotMatch(JSON.stringify(result), /secret-fixture|postgresql:\/\//);
     }
   });
 

@@ -1,5 +1,6 @@
 import { Pool, type QueryResult, type QueryResultRow } from "pg";
 import { logAyllaTrace } from "@/lib/edition/gifts/aylla/trace";
+import { AyllaGiftBoundClient, requireAyllaGiftChannelBinding } from "./aylla-gift-channel-binding";
 
 import {
     AYLLA_GIFT_ADMIN_ROLE,
@@ -10,6 +11,9 @@ import {
 } from "./aylla-gift-config";
 
 export const AYLLA_GIFT_POOL_CONFIG = {
+  Client: AyllaGiftBoundClient,
+  enableChannelBinding: true,
+  onConnect: requireAyllaGiftChannelBinding,
   max: 5,
   idleTimeoutMillis: 20_000,
   connectionTimeoutMillis: 10_000,
