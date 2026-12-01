@@ -4,6 +4,7 @@ import {
   validateAyllaProxyRequest,
   validateEditionProxyJsonBody,
 } from "@/lib/edition/proxy-auth";
+import { readPublishedAyllaCatalog } from "@/lib/edition/gifts/catalog-manager-store";
 import { getCoreAyllaGiftService } from "@/lib/edition/gifts/aylla/instance";
 import { withCoreAyllaRouteTrace } from "@/lib/edition/gifts/aylla/trace";
 
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: bodyCheck.error }, { status: bodyCheck.status });
     }
 
-    let body: { sessionToken?: string | null } = {};
+    let body: { sessionToken?: string | null; editorialOnly?: boolean } = {};
     try {
       body = await request.json();
     } catch {
@@ -35,12 +36,18 @@ export async function POST(request: Request) {
 
     const service = getCoreAyllaGiftService();
     try {
+      const catalog = await readPublishedAyllaCatalog();
+      if (body.editorialOnly === true) {
+        return NextResponse.json({ success: true, catalog, registryEnabled: false, items: [], myReservations: [] });
+      }
       const snapshot = await service.getCatalogAvailability(sessionToken);
+      const visible = catalog ? new Set(catalog.items.map((item) => item.id)) : null;
       return NextResponse.json({
         success: true,
         registryEnabled: snapshot.registryEnabled,
         otpChannels: snapshot.otpChannels,
-        items: snapshot.items,
+        catalog,
+        items: visible ? snapshot.items.filter((item) => visible.has(item.itemId)) : snapshot.items,
         myReservations: snapshot.myReservations,
       });
     } catch {

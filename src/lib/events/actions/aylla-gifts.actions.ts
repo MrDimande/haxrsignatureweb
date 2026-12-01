@@ -5,6 +5,7 @@ import { runAction } from "@/lib/admin/actions/auth";
 import { requireActiveAdminIdentity } from "@/lib/admin/admin-identity.server";
 import { isAdminUserActive } from "@/lib/admin/admin-user";
 import { AYLLA_GIFTS_CONFIG } from "@/lib/edition/gifts/aylla/config";
+import { isDynamicGiftCatalogEnabled } from "@/lib/edition/gifts/catalog-manager-store";
 import { findAyllaCatalogItem } from "@/lib/edition/gifts/aylla/catalog-items";
 import {
   transitionAyllaGiftReservationAdmin,
@@ -43,6 +44,10 @@ export async function updateAyllaGiftInventoryAction(input: {
 }) {
   return runAction(async () => {
     const adminId = await requireAuthorizedGiftAdmin(input.eventId);
+
+    if (isDynamicGiftCatalogEnabled()) {
+      throw new Error("Use o Gestor do catálogo para actualizar o inventário nesta versão.");
+    }
 
     if (!findAyllaCatalogItem(input.itemId)) {
       throw new Error("Artigo não pertence aos 52 itens canónicos da Baby Aylla.");

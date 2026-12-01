@@ -26,6 +26,7 @@ import {
 } from "@/lib/events/actions/aylla-gifts.actions";
 
 type AyllaGiftAdminPanelProps = {
+  inventoryManagedInCatalog?: boolean;
   snapshot: AyllaGiftAdminSnapshot;
 };
 
@@ -63,10 +64,10 @@ function toDraft(item: AyllaGiftReconciledItem): InventoryDraft {
   };
 }
 
-export default function AyllaGiftAdminPanel({ snapshot }: AyllaGiftAdminPanelProps) {
+export default function AyllaGiftAdminPanel({ snapshot, inventoryManagedInCatalog = false }: AyllaGiftAdminPanelProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [section, setSection] = useState<"inventory" | "reservations" | "audit">("inventory");
+  const [section, setSection] = useState<"inventory" | "reservations" | "audit">(inventoryManagedInCatalog ? "reservations" : "inventory");
   const [search, setSearch] = useState("");
   const [closedFilteredCategories, setClosedFilteredCategories] = useState<string[]>([]);
   const [savingItem, setSavingItem] = useState<string | null>(null);
@@ -278,7 +279,7 @@ export default function AyllaGiftAdminPanel({ snapshot }: AyllaGiftAdminPanelPro
         <p className="text-sm text-amber-200">
           Reservas públicas encerradas nesta operação · abertura sujeita a Core e Edition
         </p>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        {!inventoryManagedInCatalog && <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <div className="admin-stat-card">
             <p className="font-mono text-[8px] tracking-[0.3em] uppercase text-grey-medium mb-2">
               Artigos Canónicos
@@ -320,7 +321,7 @@ export default function AyllaGiftAdminPanel({ snapshot }: AyllaGiftAdminPanelPro
               <p className="font-serif text-2xl text-white">{count}</p>
             </div>
           ))}
-        </div>
+        </div>}
 
         <div className="flex flex-wrap gap-2 border-t border-white/5 pt-4">
           {(
@@ -329,7 +330,7 @@ export default function AyllaGiftAdminPanel({ snapshot }: AyllaGiftAdminPanelPro
               ["reservations", `Reservas (${snapshot.reservations.length})`],
               ["audit", `Auditoria (${snapshot.audits.length})`],
             ] as const
-          ).map(([key, label]) => (
+          ).filter(([key]) => !(key === "inventory" && inventoryManagedInCatalog)).map(([key, label]) => (
             <button
               key={key}
               type="button"
@@ -364,7 +365,7 @@ export default function AyllaGiftAdminPanel({ snapshot }: AyllaGiftAdminPanelPro
         ) : null}
       </section>
 
-      {section === "inventory" ? (
+      {section === "inventory" && !inventoryManagedInCatalog ? (
         <section className="admin-card p-6 md:p-8 space-y-6">
           <div className="flex flex-wrap items-center gap-3">
             <label className="relative w-full min-w-0 sm:flex-1">
