@@ -1,18 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Source_Sans_3 } from "next/font/google";
+import localFont from "next/font/local";
 import { buildSiteMetadata } from "@/lib/seo";
 import "./globals.css";
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const fraunces = localFont({
+  src: "../lib/fonts/assets/fraunces-normal.woff2",
+  weight: "400 600",
   variable: "--font-fraunces",
   display: "swap",
+  adjustFontFallback: "Times New Roman",
 });
 
-const sourceSans = Source_Sans_3({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const sourceSans = localFont({
+  src: "../lib/fonts/assets/source-sans-3-normal.woff2",
+  weight: "400 600",
   variable: "--font-source-sans",
   display: "swap",
 });

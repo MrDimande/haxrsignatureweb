@@ -1,4 +1,5 @@
 import { isEditionPersistenceConfigured } from "@/lib/edition/registry";
+import { buildCheckinUrl } from "@/lib/events/tokens";
 import { getEditionRsvpEmailConfig } from "@/lib/edition/rsvp/config";
 import { persistEditionRsvp } from "@/lib/edition/rsvp/persist";
 import {
@@ -111,6 +112,13 @@ export async function processEditionRsvpSubmission(
     data: submission,
     persisted: Boolean(persistResult?.ok),
   };
+
+  if (persistResult?.ok && persistResult.checkinPass) {
+    const { eventId, token } = persistResult.checkinPass;
+    responseBody.checkinUrl = buildCheckinUrl(eventId, token);
+    responseBody.status = persistResult.status;
+    responseBody.partySize = persistResult.partySize;
+  }
 
   if (notificationsEnabled) {
     responseBody.emailSent = Boolean(emailResult?.teamSent);

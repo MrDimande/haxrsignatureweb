@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getCurrentAdminIdentity } from "@/lib/admin/admin-identity.server";
+import { isDynamicGiftCatalogEnabled } from "@/lib/edition/gifts/catalog-manager-store";
 import { loadAyllaGiftAdminSnapshot } from "@/lib/edition/gifts/aylla/admin-store";
 import { AYLLA_GIFTS_CONFIG } from "@/lib/edition/gifts/aylla/config";
 import * as eventsRepo from "@/lib/events/repositories/events.repository";
@@ -204,6 +205,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         clients={clients}
         giftReservations={giftReservations}
         ayllaGiftAdminSnapshot={ayllaGiftAdminSnapshot}
+        dynamicGiftCatalog={isDynamicGiftCatalogEnabled()}
         conciergeReviews={conciergeReviews}
         conciergeVendors={conciergeVendors}
         conciergeChecklist={conciergeChecklist}

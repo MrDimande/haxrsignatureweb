@@ -29,6 +29,7 @@ export type EditionRsvpPersistResult =
       created: boolean;
       partySize: number;
       plusOnes: number;
+      checkinPass?: { eventId: string; token: string };
     }
   | {
       ok: false;
@@ -71,7 +72,7 @@ async function syncEditionGuestContactProfile(
   guestId: string,
   eventId: string,
   editionSlug: string,
-): Promise<void> {
+) {
   const guest = await guestsRepo.getGuestById(guestId);
   if (!guest) return;
 
@@ -81,6 +82,7 @@ async function syncEditionGuestContactProfile(
     source: "edition_rsvp",
     metadata: { editionSlug },
   });
+  return guest;
 }
 
 async function insertEditionGuestDirect(params: {
@@ -99,6 +101,7 @@ async function insertEditionGuestDirect(params: {
     dressCodeConfirmed: params.submission.dressCodeConfirmed,
   });
   const name = params.submission.name.trim();
+  const qrToken = generateQrToken();
 
   let guestId: string;
   try {
@@ -108,7 +111,7 @@ async function insertEditionGuestDirect(params: {
       nameNormalized: params.nameNormalized,
       email: params.submission.email?.trim() ?? "",
       phone: params.submission.phone?.trim() ?? "",
-      qrToken: generateQrToken(),
+      qrToken,
       status: params.status,
       plusOnes: params.plusOnes,
       guestNotes: notes,
@@ -144,6 +147,9 @@ async function insertEditionGuestDirect(params: {
     created: true,
     partySize: params.partySize,
     plusOnes: params.plusOnes,
+    ...(params.editionSlug === "babyaylla" && params.status === "confirmed"
+      ? { checkinPass: { eventId: params.eventId, token: qrToken } }
+      : {}),
   };
 }
 
@@ -366,7 +372,7 @@ export async function persistEditionRsvp(
     };
   }
 
-  await syncEditionGuestContactProfile(
+  const savedGuest = await syncEditionGuestContactProfile(
     payload.guestId,
     binding.eventId,
     binding.slug,
@@ -379,5 +385,9 @@ export async function persistEditionRsvp(
     created: Boolean(payload.created),
     partySize: payload.partySize ?? partySize,
     plusOnes: payload.plusOnes ?? Math.max(0, partySize - 1),
+    ...(binding.slug === "babyaylla" && payload.created && payload.status === "confirmed" &&
+      savedGuest?.eventId === binding.eventId && savedGuest.qrToken
+      ? { checkinPass: { eventId: binding.eventId, token: savedGuest.qrToken } }
+      : {}),
   };
 }

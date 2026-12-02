@@ -15,6 +15,7 @@ import GuestHistoryPanel from "@/components/events/GuestHistoryPanel";
 import CheckInDashboard from "@/components/events/CheckInDashboard";
 import GuestReportPanel from "@/components/events/GuestReportPanel";
 import EditionGiftReservationsPanel from "@/components/events/EditionGiftReservationsPanel";
+import GiftCatalogManager from "@/components/events/GiftCatalogManager";
 import AyllaGiftAdminPanel from "@/components/events/AyllaGiftAdminPanel";
 import EditionInviteCard from "@/components/events/EditionInviteCard";
 import EditionRsvpOpsPanel from "@/components/events/EditionRsvpOpsPanel";
@@ -101,6 +102,7 @@ type EventDetailClientProps = {
   clients: Client[];
   giftReservations?: EditionGiftReservation[];
   ayllaGiftAdminSnapshot?: AyllaGiftAdminSnapshot | null;
+  dynamicGiftCatalog?: boolean;
   conciergeReviews?: ConciergeReviewItem[];
   conciergeVendors?: EventVendor[];
   conciergeChecklist?: EventChecklistItem[];
@@ -147,6 +149,7 @@ export default function EventDetailClient({
   clients,
   giftReservations = [],
   ayllaGiftAdminSnapshot = null,
+  dynamicGiftCatalog = false,
   conciergeReviews = [],
   conciergeVendors = [],
   conciergeChecklist = [],
@@ -196,7 +199,7 @@ export default function EventDetailClient({
       badge: reviewBadge > 0 ? reviewBadge : undefined,
     },
     { id: "contacts", label: "Contactos" },
-    ...(event.editionRegistryKey
+    ...(dynamicGiftCatalog || event.editionRegistryKey
       ? [{ id: "gifts" as const, label: "Presentes" }]
       : []),
     { id: "seats", label: "Lugares" },
@@ -470,8 +473,9 @@ export default function EventDetailClient({
         />
       ) : null}
 
+      {tab === "gifts" && dynamicGiftCatalog && <GiftCatalogManager key={event.id} eventId={event.id} />}
       {tab === "gifts" && ayllaGiftAdminSnapshot ? (
-        <AyllaGiftAdminPanel snapshot={ayllaGiftAdminSnapshot} />
+        <AyllaGiftAdminPanel snapshot={ayllaGiftAdminSnapshot} inventoryManagedInCatalog={dynamicGiftCatalog} />
       ) : tab === "gifts" && event.editionRegistryKey ? (
         <EditionGiftReservationsPanel
           reservations={giftReservations}
