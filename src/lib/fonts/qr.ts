@@ -1,25 +1,27 @@
-import { Allura, Great_Vibes, Playfair_Display } from "next/font/google";
+import localFont from "next/font/local";
 
-const allura = Allura({
-  subsets: ["latin"],
+const allura = localFont({
+  src: "./assets/allura-normal.woff2",
   weight: "400",
   variable: "--font-allura",
   display: "swap",
 });
 
-const greatVibes = Great_Vibes({
-  subsets: ["latin"],
+const greatVibes = localFont({
+  src: "./assets/great-vibes-normal.woff2",
   weight: "400",
   variable: "--font-great-vibes",
   display: "swap",
 });
 
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  style: ["normal", "italic"],
+const playfair = localFont({
+  src: [
+    { path: "./assets/playfair-display-normal.woff2", weight: "400 500", style: "normal" },
+    { path: "./assets/playfair-display-italic.woff2", weight: "400 500", style: "italic" },
+  ],
   variable: "--font-playfair",
   display: "swap",
+  adjustFontFallback: "Times New Roman",
 });
 
 /** Fontes decorativas — apenas admin (QR / PDF), não no site público */
