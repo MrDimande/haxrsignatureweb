@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { AYLLA_GIFTS_CONFIG, canBabyAyllaGiftRegistryReserve } from "../config";
+import { isAyllaGiftRegistryOperational } from "../test-activation";
 import { createCoreAyllaGiftService, canTransitionAyllaGiftReservation } from "../service";
 import { createInMemoryAyllaGiftStore } from "../store";
 import type {
@@ -8,6 +9,36 @@ import type {
   CoreGiftInventoryRecord,
   CoreAdminSession,
 } from "../types";
+
+it("opens public reservations only in production with the dynamic catalogue enabled", (t) => {
+  const activation = "HAXR_AYLLA_GIFT_PUBLIC_RESERVATIONS_ENABLED";
+  const catalogue = "HAXR_GIFT_CATALOG_V3_ENABLED";
+  const keys = [activation, catalogue, "VERCEL_ENV", "HAXR_AYLLA_GIFT_STAGING_TEST_ACTIVATION"];
+  const original = keys.map((key) => [key, process.env[key]] as const);
+  t.after(() => {
+    for (const [key, value] of original) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  process.env.HAXR_AYLLA_GIFT_STAGING_TEST_ACTIVATION = "false";
+  process.env[activation] = "true";
+  process.env[catalogue] = "true";
+  process.env.VERCEL_ENV = "preview";
+  assert.equal(isAyllaGiftRegistryOperational(), false);
+
+  process.env.VERCEL_ENV = "production";
+  process.env[catalogue] = "false";
+  assert.equal(isAyllaGiftRegistryOperational(), false);
+
+  process.env[catalogue] = "true";
+  delete process.env[activation];
+  assert.equal(isAyllaGiftRegistryOperational(), false);
+
+  process.env[activation] = "true";
+  assert.equal(isAyllaGiftRegistryOperational(), true);
+});
 
 const TEST_EVENT_ID = AYLLA_GIFTS_CONFIG.eventId;
 const TEST_PEPPER = "test-secret-pepper-32-bytes-minimum-length-123456";
