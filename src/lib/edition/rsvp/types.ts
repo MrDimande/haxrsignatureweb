@@ -15,6 +15,9 @@ export type EditionRsvpSuccessPayload = {
   message: string;
   data: EditionRsvpSubmission;
   persisted: boolean;
+  checkinUrl?: string;
+  status?: "confirmed" | "declined";
+  partySize?: number;
   emailSent?: boolean;
   guestEmailSent?: boolean;
 };
